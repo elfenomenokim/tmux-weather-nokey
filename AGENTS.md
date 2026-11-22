@@ -2,6 +2,29 @@
 
 Instructions for an AI agent asked to install or configure this plugin for a user.
 
+## Set up for a user
+
+Goal: the user's tmux status line shows the weather. No API key and no account are involved.
+
+1. Check what is present.
+   - `tmux -V` prints a version (3.x). If not: `brew install tmux` (macOS) or `sudo apt install tmux` (Debian/Ubuntu).
+   - `command -v curl` prints a path. `command -v jq` is optional (it enables the Open-Meteo fallback); install it only if the user agrees.
+   - `ls ~/.tmux/plugins/tpm` tells whether TPM is installed; `~/.tmux.conf` may or may not exist (create it if not).
+2. Only the person can say this. Ask exactly: "상태줄에 어느 도시의 날씨를 보여 드릴까요? (도시 이름 또는 위도,경도) 섭씨와 화씨 중 어느 쪽이 좋으세요?" Do not guess a home location.
+3. Install, then write the options. All `set -g @weather-*` and `status-right` lines go above the TPM `run` line (or above the plugin's `run-shell` line).
+   - With TPM: add `set -g @plugin 'elfenomenokim/tmux-weather-nokey'` above `run '~/.tmux/plugins/tpm/tpm'`, then `~/.tmux/plugins/tpm/bin/install_plugins`.
+   - Without TPM: `git clone https://github.com/elfenomenokim/tmux-weather-nokey ~/.tmux/plugins/tmux-weather-nokey` and append `run-shell ~/.tmux/plugins/tmux-weather-nokey/weather.tmux` to `~/.tmux.conf`.
+   - Add `set -g @weather-location '<their answer>'` and `set -g @weather-units 'metric'` (or `imperial`).
+   - Put `#{weather_pill}` into the existing `status-right` (or `#{weather}`, `#{weather_icon}`, `#{weather_temp}`, `#{clock_icon}` separately). Keep the user's other status content.
+4. Apply: `tmux source-file ~/.tmux.conf` (if no tmux server runs, the next `tmux` start applies it).
+5. Prove it: `WEATHER_LOCATION='<their answer>' ~/.tmux/plugins/tmux-weather-nokey/scripts/weather.sh full` prints one line such as `☀️ 14°C 70%`; `~/.tmux/plugins/tmux-weather-nokey/scripts/clock.sh` prints one clock-face emoji; `tmux show -gv status-right` contains `scripts/weather.sh`. Then tell the user to look at the bottom line of tmux.
+6. If it fails, in this order:
+   - `n/a`: both weather services failed and nothing is cached. Check `curl -s 'https://wttr.in/Seoul?format=3'` reaches the network, then retry with a city name or `lat,lon`.
+   - `status-right` still shows `#{weather_pill}`: the plugin did not run; check that the `run-shell` or TPM line exists and `tmux source-file ~/.tmux.conf` printed no error. TPM: `prefix` + `I`.
+   - The first draw shows a blank pill: the first fetch is in flight; it fills within seconds.
+   - Wrong city: wttr.in guessed from an empty location; set `@weather-location` and `source-file` again.
+   - Do not delete the cache to fix a stale value unless the user changed an option.
+
 ## Repository work
 
 - TPM entry point: `weather.tmux`; weather and clock scripts: `scripts/`.
@@ -10,21 +33,6 @@ Instructions for an AI agent asked to install or configure this plugin for a use
 - Use only synthetic weather and isolated tmux socket names in demos. Never inspect or change an existing user tmux server while recording.
 - Keep cache writes atomic and reject malformed upstream replies before replacing the last good value.
 - Do not shorten the documented minimum 600-second interval; both weather services are free and rate-limited.
-
-## Install for the user
-
-1. Check prerequisites: `tmux -V` (any 3.x), `command -v curl`. `jq` is optional (enables the Open-Meteo fallback); install it with the system package manager if the user agrees.
-2. If `~/.tmux/plugins/tpm` exists, add `set -g @plugin 'elfenomenokim/tmux-weather-nokey'` to `~/.tmux.conf` before the line `run '~/.tmux/plugins/tpm/tpm'`, then run `~/.tmux/plugins/tpm/bin/install_plugins`.
-   Without TPM: `git clone https://github.com/elfenomenokim/tmux-weather-nokey ~/.tmux/plugins/tmux-weather-nokey` and append `run-shell ~/.tmux/plugins/tmux-weather-nokey/weather.tmux` to `~/.tmux.conf`.
-3. Ask the user for a location (city name or `lat,lon`) and units; set `@weather-location` / `@weather-units`. Do not guess the user's home location.
-4. Put `#{weather}` (or `#{weather_icon}` and `#{weather_temp}`, plus `#{clock_icon}` if wanted) into the existing `status-right`, or `#{weather_pill}` when the user wants the finished coloured segment; keep that `set` line above the TPM `run` line. Preserve the user's other status content.
-5. Apply: `tmux source-file ~/.tmux.conf`.
-
-## Verify
-
-- `WEATHER_LOCATION='<location>' ~/.tmux/plugins/tmux-weather-nokey/scripts/weather.sh full` prints one line such as `☀️ 14°C 70%`; `n/a` means both sources failed and nothing is cached yet.
-- `tmux show -gv status-right` should contain `scripts/weather.sh` (and `scripts/clock.sh`) instead of the placeholders.
-- `~/.tmux/plugins/tmux-weather-nokey/scripts/clock.sh` prints one clock-face emoji.
 
 ## Do not
 
