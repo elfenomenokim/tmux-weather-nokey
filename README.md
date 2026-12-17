@@ -13,7 +13,7 @@ tmux 3.x · POSIX sh · no API key
 [![tmux](https://img.shields.io/badge/tmux-3.x-lightgrey)](https://github.com/tmux/tmux)
 [![license](https://img.shields.io/github/license/elfenomenokim/tmux-weather-nokey)](https://github.com/elfenomenokim/tmux-weather-nokey/blob/main/LICENSE)
 
-[Install](#install) · [Quick start](#quick-start) · [Full recording](#full-recording)
+[Install](#install) · [Quick start](#quick-start) · [Why](#why) · [Full recording](#full-recording)
 
 </div>
 
@@ -51,6 +51,18 @@ $ WEATHER_CACHE_DIR=/tmp/weather-nokey-cache scripts/weather.sh temp
 ```
 
 Add the plugin and `#{weather_pill}` to `~/.tmux.conf` as shown above to display the segment in tmux.
+
+## Why
+
+You can put weather in tmux with one line: `#(curl -s 'wttr.in/Seoul?format=1')`. That line sends a request each time the status line refreshes it, and whatever comes back is what you see, including an error message or nothing at all. This plugin keeps the one-line setup and handles the parts that go wrong.
+
+| | `curl wttr.in` in the status line | tmux-weather-nokey |
+|---|---|---|
+| API key | none | none |
+| Requests | on status refreshes | one per cache interval, 30 minutes by default |
+| Service down | empty or an error message | last good value, then one retry per interval |
+| Second source | no | Open-Meteo, with `jq` and a known location |
+| Display | plain text | coloured pill, or separate icon, temperature and clock parts |
 
 ## Full recording
 

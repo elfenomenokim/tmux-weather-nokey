@@ -13,7 +13,7 @@ tmux 3.x · POSIX sh · no API key
 [![tmux](https://img.shields.io/badge/tmux-3.x-lightgrey)](https://github.com/tmux/tmux)
 [![license](https://img.shields.io/github/license/elfenomenokim/tmux-weather-nokey)](https://github.com/elfenomenokim/tmux-weather-nokey/blob/main/LICENSE)
 
-[설치](#설치) · [빠르게 써 보기](#빠르게-써-보기) · [전체 녹화](#전체-녹화)
+[설치](#설치) · [빠르게 써 보기](#빠르게-써-보기) · [왜 필요한가](#왜-필요한가) · [전체 녹화](#전체-녹화)
 
 </div>
 
@@ -51,6 +51,18 @@ $ WEATHER_CACHE_DIR=/tmp/weather-nokey-cache scripts/weather.sh temp
 ```
 
 위 설정처럼 플러그인과 `#{weather_pill}`을 `~/.tmux.conf`에 넣으면 tmux에서 이 칸을 볼 수 있습니다.
+
+## 왜 필요한가
+
+tmux에 날씨를 띄우는 일은 `#(curl -s 'wttr.in/Seoul?format=1')` 한 줄로도 됩니다. 다만 상태줄이 갱신될 때마다 요청을 보내고, 돌아온 내용이 오류 문구든 빈 값이든 그대로 표시합니다. 이 플러그인은 설정 한 줄은 그대로 두고 그 문제를 처리합니다.
+
+| | 상태줄에서 `curl wttr.in` | tmux-weather-nokey |
+|---|---|---|
+| API 키 | 필요 없음 | 필요 없음 |
+| 요청 | 상태줄을 갱신할 때 | 캐시 시간마다 한 번, 기본 30분 |
+| 서비스가 멈췄을 때 | 빈칸 또는 오류 문구 | 마지막 정상 값을 유지하고 캐시 시간마다 다시 시도 |
+| 예비 서비스 | 없음 | Open-Meteo(`jq`와 위치 필요) |
+| 표시 | 일반 텍스트 | 색이 들어간 한 칸, 또는 아이콘·기온·시계를 따로 |
 
 ## 전체 녹화
 
